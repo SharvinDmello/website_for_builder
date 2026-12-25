@@ -101,8 +101,49 @@ public/           Images and uploads
 firestore.rules   Database security rules
 ```
 
-## Before going live
+## Hosting checklist
 
-- Notification emails in `settings/general` are publicly readable under the current rules.
-- Uploads are written to `public/uploads`. Hosts with a read-only filesystem, such as Vercel, need external storage instead.
-- Email is optional on the contact form, but `/api/contact` requires it, so enquiries without one are saved with no notification.
+### Demo site (no database)
+
+1. Import the repository into a Node.js host such as Vercel. The build command is `npm run build` and the start command is `npm start`.
+2. Add `NEXT_PUBLIC_DEMO_ADMIN_PASSWORD` to the host's environment variables. `.env.local` is not in git, so the host cannot see it.
+3. Deploy, then check that `/admin/login` accepts the demo password.
+
+The demo password is visible to every visitor. Never use a real password for it.
+
+### Real site
+
+Do these in order:
+
+1. Follow [Connect Firebase](#connect-firebase), including deploying `firestore.rules`. The rules protect your data, and the upload login check depends on them.
+2. Add every variable from `.env.example` except the demo password to your host, using real values. Set `EMAIL_PASS` to a Gmail app password, not your normal password.
+3. Redeploy after changing any `NEXT_PUBLIC_` variable. These values are fixed at build time.
+4. Use a strong, unique password for the admin account.
+5. Sign in and fill in **Website Settings**. Add your admin login email to **Recipient Emails**: enquiry alerts go there, and "Forgot Password" only works for addresses on that list.
+6. Replace all placeholder text and images. See [Add your branding](#add-your-branding).
+7. Read the known limits below and fix the ones that affect you.
+
+### Test after every deployment
+
+- [ ] The site opens over `https://`
+- [ ] Home, projects, project details and contact pages load, also on a phone
+- [ ] `/admin` sends logged-out visitors to the login page
+- [ ] On a real site, the demo password is rejected and no demo password is shown
+- [ ] An enquiry from the contact page appears in the admin panel and arrives by email
+- [ ] A project can be added with an image, and the image shows on the public site
+- [ ] "Forgot Password" sends an email
+
+### Rules to keep
+
+- Never commit `.env.local` or real passwords. If one is ever pushed, change it straight away.
+- Only set `role` to `admin` for people you trust, and do it in the Firebase console.
+- Run `npm test` and `npm run build` before pushing changes.
+- Redeploy `firestore.rules` whenever you edit it. Pushing to GitHub does not update Firebase.
+- Back up Firestore regularly.
+
+### Known limits
+
+- **Image uploads:** files are saved to `public/uploads`. This fails on hosts with a read-only filesystem, such as Vercel. On other hosts, `next start` does not serve files added after the build. Use online storage, such as Firebase Storage, for a real site.
+- **Enquiries without an email:** the contact form allows them, but `/api/contact` rejects them, so they are saved with no notification.
+- **Recipient emails are public:** anyone can read `settings/general` under the current rules.
+- **Spam:** anyone can create enquiries directly in Firestore. The limit of 5 emails per hour per visitor is kept in memory, so it resets on restart and is not shared between servers.
