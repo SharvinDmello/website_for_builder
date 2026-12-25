@@ -23,7 +23,7 @@ It runs without a database: until you connect Firebase, the public pages show th
 
 ## Quick start
 
-Requires Node.js 22 or newer (needed by `firebase-admin`).
+Requires Node.js 20.9 or newer.
 
 ```bash
 git clone https://github.com/your-username/your-repo.git
@@ -43,6 +43,7 @@ To see the admin panel, go to `/admin/login` and use the password `admin123`. De
 | `npm run build` | Create a production build |
 | `npm start` | Serve the production build |
 | `npm run lint` | Run ESLint |
+| `npm test` | Test the upload login check |
 
 ## Environment variables
 
@@ -54,7 +55,6 @@ Put real values in `.env.local`, which git ignores. Never put them in `.env.exam
 | `EMAIL_USER` | Gmail address that sends notifications |
 | `EMAIL_PASS` | Gmail app password for that address |
 | `NEXT_PUBLIC_DEMO_ADMIN_PASSWORD` | Demo admin password, shown on the login page. Ignored once Firebase is connected, so never reuse a real password |
-| `FIREBASE_SERVICE_ACCOUNT_KEY` | Optional and unused by the UI. Read the security notes before setting it |
 
 Demo mode turns off when `NEXT_PUBLIC_FIREBASE_PROJECT_ID` is no longer `your-project-id`. Restart the server after changing any value.
 
@@ -103,8 +103,6 @@ firestore.rules   Database security rules
 
 ## Before going live
 
-- `/api/upload` has no login check. Add one before deploying publicly.
-- `/api/auth/reset-password-otp` has no attempt limit. Remove it, or secure it before setting `FIREBASE_SERVICE_ACCOUNT_KEY`.
 - Notification emails in `settings/general` are publicly readable under the current rules.
 - Uploads are written to `public/uploads`. Hosts with a read-only filesystem, such as Vercel, need external storage instead.
 - Email is optional on the contact form, but `/api/contact` requires it, so enquiries without one are saved with no notification.

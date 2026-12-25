@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { collection, addDoc, doc, updateDoc, serverTimestamp, getDocs, query, orderBy } from "firebase/firestore/lite";
 import { db, isFirebaseConfigured } from "@/lib/firebase";
+import { auth } from "@/lib/auth";
 import { blockedInDemo, demoCategories } from "@/lib/demoData";
 import { Upload, Image as ImageIcon, X, Calendar } from "lucide-react";
 
@@ -99,6 +100,7 @@ export default function ProjectForm({ initialData = null, projectId = null }) {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
+              Authorization: `Bearer ${await auth.currentUser?.getIdToken()}`,
             },
             body: JSON.stringify({
               filename: file.name,

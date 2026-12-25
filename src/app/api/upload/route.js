@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import fs from "fs/promises";
 import path from "path";
+import { isAdminRequest } from "@/lib/verifyAdmin.mjs";
 
 // Allowed image MIME types
 const ALLOWED_TYPES = [
@@ -16,6 +17,10 @@ const MAX_FILE_SIZE = 50 * 1024 * 1024;
 
 export async function POST(req) {
   try {
+    if (!(await isAdminRequest(req))) {
+      return NextResponse.json({ error: "Admin login required." }, { status: 401 });
+    }
+
     const { filename, base64 } = await req.json();
 
     if (!base64 || !filename) {
