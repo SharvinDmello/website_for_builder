@@ -1,0 +1,111 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ============================================
+    // HELPER FUNCTIONS
+    // ============================================
+
+    // Check if the requesting user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the requesting user is an admin
+    function isAdmin() {
+      return isAuthenticated() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin";
+    }
+
+    // Check if the user is accessing their own document
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // ============================================
+    // USERS COLLECTION
+    // ============================================
+    match /users/{userId} {
+      // Users can read their own profile; admins can read any profile
+      allow read: if isOwner(userId) || isAdmin();
+
+      // Users can create their own profile on signup (but cannot set role to admin)
+      allow create: if isOwner(userId) &&
+        request.resource.data.role == "user";
+
+      // Users can update their own profile, but CANNOT change their role
+      allow update: if isOwner(userId) &&
+        request.resource.data.role == resource.data.role;
+
+      // Only admins can delete user documents
+      allow delete: if isAdmin();
+    }
+
+    // ============================================
+    // PROJECTS COLLECTION
+    // ============================================
+    match /projects/{projectId} {
+      // Anyone can read projects (they are public on the website)
+      allow read: if true;
+
+      // Only admins can create, update, or delete projects
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ============================================
+    // CATEGORIES COLLECTION
+    // ============================================
+    match /categories/{categoryId} {
+      // Anyone can read categories (used in project filters)
+      allow read: if true;
+
+      // Only admins can manage categories
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ============================================
+    // ENQUIRIES COLLECTION
+    // ============================================
+    match /enquiries/{enquiryId} {
+      // Only admins can read enquiries
+      allow read: if isAdmin();
+
+      // Anyone can create an enquiry (contact form submission)
+      // but they cannot set status to anything other than "New"
+      allow create: if request.resource.data.status == "New";
+
+      // Only admins can update or delete enquiries
+      allow update, delete: if isAdmin();
+    }
+
+    // ============================================
+    // SETTINGS COLLECTION
+    // ============================================
+    match /settings/{settingId} {
+      // Anyone can read settings (used to display company info on the website)
+      allow read: if true;
+
+      // Only admins can update settings
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ============================================
+    // PACKAGES COLLECTION
+    // ============================================
+    match /packages/{packageId} {
+      // Anyone can read packages (used on the public website)
+      allow read: if true;
+
+      // Only admins can create, update, or delete packages
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ============================================
+    // DENY ALL OTHER COLLECTIONS BY DEFAULT
+    // ============================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
